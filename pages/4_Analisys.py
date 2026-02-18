@@ -7,43 +7,105 @@ import plotly.graph_objects as go
 st.set_page_config(
     page_title="Surat Doctor Information",
     page_icon="🩺",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
 # ---------------- LOAD DATA ----------------
 @st.cache_data
-def doctor_data():
+def load_doctor_data():
     return pd.read_csv("SuratDoctors_info.csv")
 
-sd = doctor_data()
+sd = load_doctor_data()
+
+# ---------------- GLOBAL RESPONSIVE CSS ----------------
+st.markdown(
+    """
+    <style>
+    /* App background */
+    .stApp {
+        background-color: #ffffff;
+    }
+
+    /* Headings */
+    h1 {
+        font-size: clamp(24px, 4vw, 42px);
+    }
+
+    h3 {
+        font-size: clamp(18px, 3vw, 26px);
+    }
+
+    /* Text */
+    p {
+        font-size: clamp(14px, 2vw, 18px);
+    }
+
+    /* Buttons */
+    div.stButton > button {
+        width: 100%;
+        color: #1f77b4;
+        border-radius: 10px;
+        border: 2px solid #1f77b4;
+        padding: 0.7em 1em;
+        font-size: clamp(14px, 2vw, 16px);
+        transition: all 0.2s ease;
+    }
+
+    div.stButton > button:hover {
+        background-color: #b4d9e5;
+        border-color: black;
+        color: #fff;
+    }
+
+    /* Metrics */
+    div[data-testid="metric-container"] {
+        background-color: #f7f9fb;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+
+    /* Mobile fix */
+    @media (max-width: 768px) {
+        .stApp {
+            padding: 0.5rem;
+        }
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 # ---------------- LAYOUT ----------------
-col1, col2 = st.columns([3, 1])
+main_col, side_col = st.columns([3, 1])
 
 # ---------------- MAIN CONTENT ----------------
-with col1:
-    st.title("👨‍⚕️ Speciality-wise Doctors Analysis")
+with main_col:
+    st.markdown("## 👨‍⚕️ Speciality-wise Doctors Analysis")
 
-    # Count doctors per specialty
+    # Count doctors per speciality
     speciality_count = (
         sd["Specialties"]
         .value_counts()
         .sort_values(ascending=True)
     )
 
+    # -------- HORIZONTAL BAR CHART --------
     st.subheader("📊 Number of Doctors per Speciality")
 
-    # -------- HORIZONTAL BAR CHART (BEST) --------
     bar_fig = px.bar(
         speciality_count,
         x=speciality_count.values,
         y=speciality_count.index,
         orientation="h",
-        labels={
-            "x": "Number of Doctors",
-            "y": "Speciality"
-        },
-        title="Doctor Count by Speciality"
+        labels={"x": "Number of Doctors", "y": "Speciality"},
+        title="Doctor Count by Speciality",
+    )
+
+    bar_fig.update_layout(
+        height=600,
+        margin=dict(l=20, r=20, t=60, b=20)
     )
 
     st.plotly_chart(bar_fig, use_container_width=True)
@@ -79,7 +141,9 @@ with col1:
             side="right",
             range=[0, 100]
         ),
-        legend=dict(x=0.01, y=0.99)
+        legend=dict(orientation="h", yanchor="bottom", y=1.02),
+        height=550,
+        margin=dict(l=20, r=20, t=60, b=40)
     )
 
     st.plotly_chart(pareto_fig, use_container_width=True)
@@ -93,12 +157,18 @@ with col1:
         title="Doctor Distribution by Speciality"
     )
 
+    tree_fig.update_layout(
+        margin=dict(l=10, r=10, t=50, b=10)
+    )
+
     st.plotly_chart(tree_fig, use_container_width=True)
-    
+
+    # -------- Navigation --------
     if st.button("⬅️ Back"):
         st.switch_page("pages/3_Hospital_Address.py")
-# ---------------- SIDEBAR ----------------
-with col2:
+
+# ---------------- SIDEBAR / SUMMARY ----------------
+with side_col:
     st.subheader("📌 Summary")
 
     st.metric("Total Doctors", len(sd))
@@ -106,28 +176,3 @@ with col2:
 
     top_speciality = sd["Specialties"].value_counts().idxmax()
     st.metric("Most Common Speciality", top_speciality)
-    
-
-
-st.markdown(
-    """
-    <style>
-     div.stButton > button {
-        width: 100%;
-        color: #1f77b4;
-        border-radius: 8px;
-        border: 2px solid #1f77b4;
-        padding: 0.6em 1em;
-        font-size: 16px;
-        transition: all 0.2s ease;
-    }
-
-    div.stButton > button:hover {
-        background-color: #b4d9e5;
-        border-color: black;
-        color: #fff ;
-    }
- </style>
-    """,
-    unsafe_allow_html=True
-)
